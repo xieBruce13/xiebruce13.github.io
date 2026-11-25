@@ -792,7 +792,7 @@ html:not(.copy-editing) .qwen-opening:has(>.qwen-intro:empty){margin-bottom:40px
 @media(prefers-reduced-motion:reduce){.research-demo-link a>span{transition:none}}
 
 /* Eye Tracking prototype preview and illustrated study. */
-.eye-study {max-width:var(--research-width);margin-inline:auto;color:var(--text-primary)}
+.eye-study {--eye-content-width:1120px;max-width:var(--research-width);margin-inline:auto;color:var(--text-primary)}
 .eye-study figure {margin:0;min-width:0}
 .eye-study img {display:block;width:100%;height:auto}
 .eye-heading {margin:26px 0 36px}
@@ -832,7 +832,7 @@ html:not(.copy-editing) .qwen-opening:has(>.qwen-intro:empty){margin-bottom:40px
 .eye-detail-flow figcaption {margin-top:18px}
 .eye-detail-flow p,.eye-model p,.eye-observation {color:var(--text-secondary);font-size:var(--type-body);line-height:1.5;letter-spacing:0}
 .eye-detail-flow p,.eye-model p {margin:6px 0 0;max-width:42ch}
-.eye-model,.eye-detail-flow {--flow-gap:clamp(36px,5.5vw,76px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--flow-gap);list-style:none;margin:48px auto 0;padding:0;max-width:1120px;counter-reset:eye-step}
+.eye-model,.eye-detail-flow {--flow-gap:clamp(36px,5.5vw,76px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--flow-gap);list-style:none;margin:48px auto 0;padding:0;max-width:var(--eye-content-width);counter-reset:eye-step}
 .eye-model li,.eye-detail-flow li {min-width:0;counter-increment:eye-step}
 .eye-model h3::before,.eye-detail-flow h3::before {content:counter(eye-step,decimal-leading-zero);display:block;margin-bottom:12px;font-size:var(--type-small);font-weight:400;letter-spacing:0;color:var(--text-secondary)}
 .eye-step-art {position:relative}
@@ -842,7 +842,7 @@ html:not(.copy-editing) .qwen-opening:has(>.qwen-intro:empty){margin-bottom:40px
 .eye-model .eye-step-art>.eye-supplied-icon {width:40%;height:auto;inset:50% auto auto 50%;transform:translate(-50%,-50%);object-fit:contain}
 .eye-detail-flow .eye-step-art>.eye-stimulus-photo {left:50%;top:25%;width:42%;height:50%;object-fit:cover;filter:grayscale(1);opacity:.8}
 .eye-signal {z-index:1}
-.eye-heat-legend {display:flex;align-items:center;justify-content:flex-start;gap:12px;max-width:1120px;margin:32px auto 0;color:var(--text-secondary);font-size:var(--type-small)}
+.eye-heat-legend {display:flex;align-items:center;justify-content:flex-start;gap:12px;max-width:var(--eye-content-width);margin:32px auto 0;color:var(--text-secondary);font-size:var(--type-small)}
 .eye-heat-scale {width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#297ea5,#3ea994,#e6cc5c,#e27736,#b12825)}
 .eye-model .guide-ring {fill:none;stroke:var(--text-muted);stroke-width:1.1}
 .eye-model .fit-target {fill:var(--text-primary)}
@@ -854,15 +854,16 @@ html:not(.copy-editing) .qwen-opening:has(>.qwen-intro:empty){margin-bottom:40px
 .eye-detail-flow {--flow-gap:clamp(28px,3.2vw,46px)}
 .eye-observation {max-width:78ch;margin:32px auto 0;text-align:center}
 .eye-ai-note {max-width:80ch;margin:40px auto 0;text-align:center;color:var(--text-secondary);font-size:var(--type-body);line-height:1.55}
-.eye-ai-sources {margin:16px 0 0;text-align:center;color:var(--text-secondary);font-size:var(--type-small);line-height:1.8}
+.eye-ai-sources {margin:32px 0 0;text-align:center;color:var(--text-secondary);font-size:var(--type-small);line-height:1.8}
 .eye-ai-sources a {color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .eye-ai-sources a:focus-visible {outline:2px solid var(--text-primary);outline-offset:4px}
+.eye-comparison {display:grid;gap:32px;max-width:var(--eye-content-width);margin-inline:auto}
+.eye-comparison figcaption {margin-bottom:16px}
 /* Rebalance the shorter English narrative after the copy edit. */
 .eye-brief,.eye-chapter {margin-top:64px}
 .eye-brief section+section {margin-top:64px;padding-top:40px}
 .eye-study .eye-device {margin-top:8px}
 html:not(.copy-editing) .eye-process:has(>.eye-lead:empty)>.eye-detail-flow {margin-top:32px}
-html:not(.copy-editing) .eye-ai-note:empty+.eye-ai-sources {margin-top:32px}
 .experimental-case:has(>.eye-study) {padding-bottom:80px}
 @media(max-width:690px){
   .eye-heading {margin:16px 0 24px}
