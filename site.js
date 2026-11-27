@@ -131,7 +131,7 @@ function createPointingFinger(host) {
  // At full extension the index still slopes six degrees down from horizontal.
  const maxExtension=Math.PI-restDirection-6*Math.PI/180;
  const maxCurl=-.47;
- let pixels,active=false,resting=false,pointerX=0,pointerY=0,lastAngle=NaN;
+ let pixels,active=false,relaxedAtRest=false,pointerX=0,pointerY=0,lastAngle=NaN;
 
  // Bend the first 145 source pixels into an arc of the same length. Beyond it,
  // the fingertip follows the arc's tangent as one piece, preserving its shape.
@@ -172,16 +172,18 @@ function createPointingFinger(host) {
   canvas.hidden=false;
   host.classList.add('is-pointing');
  }
- function reset() {
-  if(resting){relax();return;}
-  resting=false;
-  active=false;
-  lastAngle=NaN;
+ function showOriginalPose() {
+  lastAngle=0;
   host.classList.remove('is-pointing');
   canvas.hidden=true;
  }
+ function reset() {
+  if(relaxedAtRest){relax();return;}
+  active=false;
+  showOriginalPose();
+ }
  function relax(){
-  active=false;resting=true;
+  active=false;relaxedAtRest=true;
   if(pixels&&lastAngle!==-.38){draw(-.38);lastAngle=-.38;}
  }
  // Height of the fingertip's sightline at the dot. Inside the hand's reach,
@@ -208,7 +210,7 @@ function createPointingFinger(host) {
   return (low+high)/2;
  }
  function aim(x,y) {
-  if(host.classList.contains('is-holding')) return;
+  if(host.classList.contains('is-retreating')) return;
   active=true; pointerX=x; pointerY=y;
   if(!pixels) return;
   const rect=image.getBoundingClientRect();
@@ -216,7 +218,7 @@ function createPointingFinger(host) {
   const dx=(x-rect.left)*890/rect.width-knuckleX, dy=(y-rect.top)*375/rect.height-knuckleY;
   const angle=reachableAngle(dx,dy);
   if(Math.abs(lastAngle-angle)<.001) return;
-  if(Math.abs(angle)<.001) {reset();return;}
+  if(Math.abs(angle)<.001) {showOriginalPose();return;}
   lastAngle=angle;
   draw(angle);
  }
@@ -230,8 +232,8 @@ function createPointingFinger(host) {
   pixels=paint.getImageData(0,0,knuckleX+1,212).data;
   paint.restore();
   host.append(canvas);
-  if(resting)relax();
-  else if(active) aim(pointerX,pointerY);
+  if(active)aim(pointerX,pointerY);
+  else if(relaxedAtRest)relax();
  }
  reset();
  if(image.complete && image.naturalWidth) prepare();
@@ -239,160 +241,227 @@ function createPointingFinger(host) {
  return {aim,reset,relax};
 }
 const pointingFinger=wrist && createPointingFinger(wrist);
-const fruitButton=document.querySelector('.calling-fruit');
-if(wrist && fruitButton) enableFruitOffering(fruitButton,wrist,pointingFinger);
+const figures=document.querySelector('.calling-figures');
+const paintedGaze=figures && createPaintedGaze(figures);
+if(wrist) enableWinePour(wrist,pointingFinger);
 
-function enableFruitOffering(button,hand,finger) {
- const source=button.querySelector('img');
- const pocket=hand.querySelector('.calling-grip');
- const hero=button.closest('.hero');
- const fruit=source.cloneNode();
- fruit.className='held-fruit';
- fruit.hidden=true;
- pocket.append(fruit);
- button.hidden=false;
- let drag=null;
- let sequence=0;
- const animations=new Set();
+function createPaintedGaze(image) {
+ const plate=image.parentElement;
+ // All painting landmarks, sprite sizes and travel ranges are in source-image pixels.
+ const faces=[
+  {anchor:[819,259],yaw:.31,pigment:['#21150c','#674731','#47301f'],eyes:[
+   {box:[777,255,30,19],paintedIris:[796.4,263.4,5.9,7.2],white:[790,266],
+    center:[792.4,265],iris:[5.9,6.5],travel:[6.1,3.8],rise:1,
+    opening:'M780 268 C786 261 792 257 798 258 Q803 260 805 267 Q799 273 793 272 Q786 272 780 268Z'},
+   {box:[830,245,25,18],paintedIris:[847.3,251.8,4.9,6.8],white:[842,255],
+    center:[844.1,254.5],iris:[5.1,6],travel:[4.6,3.5],rise:1.3,
+    opening:'M832 256 Q840 249 847 247 Q851 247 853 251 L852 257 Q848 261 841 260 Q836 260 832 256Z'},
+  ]},
+  {anchor:[1285,306],yaw:.36,pigment:['#261a14','#685247','#4c3023'],eyes:[
+   {box:[1238,304,34,17],paintedIris:[1259.5,310.3,6.6,6.5],white:[1252,313],
+    center:[1255.9,312.1],iris:[6.2,6.3],travel:[5.8,3.45],rise:1.5,
+    opening:'M1240 315 Q1250 307 1262 306 Q1268 306 1270 310 Q1266 316 1258 318 Q1248 320 1240 315Z'},
+   {box:[1296,289,26,17],paintedIris:[1311.4,295.7,5.6,6.7],white:[1305,298],
+    center:[1308.2,297.7],iris:[5.5,6],travel:[4.9,3.4],rise:.9,
+    opening:'M1298 299 Q1307 291 1315 291 Q1318 292 1320 295 Q1316 302 1311 304 Q1304 305 1298 299Z'},
+  ]},
+  {anchor:[1737,448],yaw:.67,pigment:['#2d170c','#68422e','#4f2b1b'],eyes:[
+   {box:[1728,439,17,18],paintedIris:[1738.8,447.2,3.4,5.3],white:[1734,449],
+    center:[1736.8,448.1],iris:[3.8,4.3],travel:[2.15,2.1],rise:.65,
+    opening:'M1731 450.6 Q1735 446.1 1741 442.6 C1739.7 445.5 1738.8 448.2 1740.1 451 Q1735.7 452.1 1731 450.6Z'},
+  ]},
+ ];
+ let ready=false,target=null;
 
- // Anchor to the final headline word, including its blurred text runs.
- const headline=hero.querySelector('#hero-phrase');
- function positionFruit() {
-  const walker=document.createTreeWalker(headline,NodeFilter.SHOW_TEXT),runs=[];
-  let text='',node;
-  while((node=walker.nextNode())){runs.push({node,start:text.length});text+=node.textContent;}
-  const match=/innovate\b/i.exec(text)||/\S+\s*$/.exec(text);
-  if(!match)return;
-  const first=runs.find(r=>r.start+r.node.length>match.index);
-  const last=runs.find(r=>r.start+r.node.length>=match.index+match[0].length);
-  if(!first||!last)return;
-  const range=document.createRange();
-  range.setStart(first.node,match.index-first.start);
-  range.setEnd(last.node,match.index+match[0].length-last.start);
-  const box=Array.from(range.getClientRects()).filter(r=>r.width>0).at(-1)||range.getBoundingClientRect();
-  const bounds=hero.getBoundingClientRect(),size=button.offsetWidth;
-  const gap=innerWidth<=620?16:24;
-  button.style.left=Math.max(0,Math.min(bounds.width-size,box.right-bounds.left+gap))+'px';
-  button.style.top=(box.top+box.height/2-bounds.top-size/2)+'px';
+ function makePupilSprite([dark,iris,rim]) {
+  const sprite=document.createElement('canvas');
+  sprite.width=sprite.height=48;
+  const ink=sprite.getContext('2d');
+  ink.translate(24,24);
+  const tone=ink.createRadialGradient(-2,-3,1,0,0,23);
+  tone.addColorStop(0,dark);
+  tone.addColorStop(.43,dark);
+  tone.addColorStop(.63,rim);
+  tone.addColorStop(.79,iris);
+  tone.addColorStop(.87,rim);
+  tone.addColorStop(1,'transparent');
+  ink.fillStyle=tone;
+  ink.fillRect(-24,-24,48,48);
+
+  ink.globalCompositeOperation='source-atop';
+  const shadow=ink.createLinearGradient(-4,-21,2,16);
+  shadow.addColorStop(0,'rgba(24,11,5,.51)');
+  shadow.addColorStop(.48,'rgba(24,11,5,.12)');
+  shadow.addColorStop(1,'rgba(24,11,5,0)');
+  ink.fillStyle=shadow;
+  ink.fillRect(-24,-24,48,48);
+  const highlight=ink.createRadialGradient(-4,-6,0,-4,-6,4.1);
+  highlight.addColorStop(0,'rgba(239,218,184,.89)');
+  highlight.addColorStop(.42,'rgba(239,218,184,.58)');
+  highlight.addColorStop(1,'rgba(237,218,186,0)');
+  ink.fillStyle=highlight;
+  ink.fillRect(-10,-12,12,12);
+  return sprite;
  }
- const fruitObserver=new ResizeObserver(positionFruit);
- fruitObserver.observe(hero);fruitObserver.observe(headline);
- document.fonts.ready.then(positionFruit);
- document.addEventListener('portfolio-copy-preview',()=>{cancelDrag();positionFruit();});
- window.addEventListener('resize',positionFruit);
- positionFruit();
 
- async function animate(element,frames,options){
-  const animation=element.animate(frames,options);animations.add(animation);
-  try{await animation.finished;}catch{}finally{animations.delete(animation);}
-  return animation;
+ function prepareEye({box,paintedIris,white,center,iris,travel,rise,opening},yaw,pigment) {
+  const [left,top,width,height]=box;
+  const [oldX,oldY,oldRadiusX,oldRadiusY]=paintedIris;
+  const [whiteX,whiteY]=white;
+  const canvas=document.createElement('canvas');
+  const resolution=3;
+  canvas.width=width*resolution;
+  canvas.height=height*resolution;
+  canvas.className='calling-eye';
+  canvas.setAttribute('aria-hidden','true');
+  canvas.style.left=`${100*left/image.naturalWidth}%`;
+  canvas.style.top=`${100*top/image.naturalHeight}%`;
+  canvas.style.width=`${100*width/image.naturalWidth}%`;
+  canvas.style.height=`${100*height/image.naturalHeight}%`;
+  const context=canvas.getContext('2d');
+  if(!context)return;
+  context.scale(resolution,resolution);
+  const aperture=new Path2D();
+  aperture.addPath(new Path2D(opening),new DOMMatrix().translate(-left,-top));
+  const pupil=makePupilSprite(pigment);
+  const sclera=document.createElement('canvas');
+  sclera.width=width;
+  sclera.height=height;
+  const paint=sclera.getContext('2d',{willReadFrequently:true});
+  paint.drawImage(image,left,top,width,height,0,0,width,height);
+  const original=paint.getImageData(0,0,width,height).data;
+  paint.clearRect(0,0,width,height);
+  paint.filter='blur(.6px)';
+  paint.ellipse(oldX-left,oldY-top,oldRadiusX,oldRadiusY,0,0,2*Math.PI);
+  paint.fill();
+  const filled=paint.getImageData(0,0,width,height);
+  paint.clearRect(0,0,width,height);
+  paint.filter='none';
+  paint.fill(aperture);
+  const eyelids=paint.getImageData(0,0,width,height).data;
+  const lidBounds=Array.from({length:width},(_,x)=>{
+   const rows=[];
+   for(let y=0;y<height;y++)if(eyelids[(y*width+x)*4+3]>127)rows.push(y);
+   return [rows[0]??0,rows.at(-1)??height-1];
+  });
+  // Sample the neighboring brush texture and keep the lid shadows fixed over the eyeball.
+  for(let y=0;y<height;y++) {
+   const sampleY=Math.max(0,Math.min(height-1,whiteY-top+Math.round((y+top-oldY)*.35)));
+   for(let x=0;x<width;x++) {
+    const index=(y*width+x)*4;
+    if(!filled.data[index+3])continue;
+    const [upper,lower]=lidBounds[x];
+    const depth=Math.max(0,Math.min(1,(y-upper+.5)/Math.max(1,lower-upper+1)));
+    const corner=Math.max(0,(x+left-oldX)/oldRadiusX);
+    const shade=1-.31*Math.exp(-depth*6)-.12*Math.exp((depth-1)*7)-.13*corner;
+    const texture=(x+y*2)%5;
+    const sample=(sampleY*width+whiteX-left-(texture===4?1:0))*4;
+    const blend=.25+texture*.12;
+    for(let channel=0;channel<3;channel++) {
+     filled.data[index+channel]=shade*(original[sample+channel]*(1-blend)+original[sample+channel+4]*blend);
+    }
+    filled.data[index+3]=filled.data[index+3]*1.35;
+   }
+  }
+  paint.clearRect(0,0,width,height);
+  paint.putImageData(filled,0,0);
+  plate.append(canvas);
+  let lastX=Infinity,lastY=Infinity;
+  return (directionX,directionY)=>{
+   if(Math.abs(directionX-lastX)<.003 && Math.abs(directionY-lastY)<.003)return;
+   lastX=directionX;
+   lastY=directionY;
+   const turn=yaw+directionX*.40,tilt=directionY*.46;
+   const axis=Math.atan2(Math.sin(tilt),Math.sin(turn)*Math.cos(tilt));
+   // Project the disc as an ellipse along the tilt axis while preserving its other diameter.
+   const foreshortening=Math.cos(turn)*Math.cos(tilt);
+   context.clearRect(0,0,width,height);
+   context.save();
+   context.clip(aperture);
+   context.drawImage(sclera,0,0);
+   context.translate(center[0]-left+directionX*travel[0],center[1]-top+directionY*travel[1]-directionX*rise);
+   context.rotate(axis);
+   context.scale(foreshortening,1);
+   context.rotate(-axis);
+   context.drawImage(pupil,-iris[0],-iris[1],iris[0]*2,iris[1]*2);
+   context.restore();
+  };
  }
- function beginWine(){
-  fruit.hidden=true;
-  hand.classList.add('is-offered','is-holding');
+ function aim(x,y) {
+  target=[x,y];
+  if(!ready || reducedMotion.matches)return;
+  const rect=image.getBoundingClientRect();
+  if(!rect.width || rect.bottom<=0 || rect.top>=innerHeight){reset();return;}
+  const scale=rect.width/image.naturalWidth;
+  for(const {anchor:[eyeX,eyeY],paint} of faces) {
+   const dx=x-rect.left-eyeX*scale,dy=y-rect.top-eyeY*scale;
+   const horizontal=Math.tanh(dx/(rect.width*.23));
+   const vertical=Math.tanh(dy/(rect.height*.59));
+   for(const move of paint)move(horizontal,vertical);
+  }
+  plate.classList.add('is-looking');
+ }
+ function reset() {
+  target=null;
+  plate.classList.remove('is-looking');
+ }
+ function prepare() {
+  for(const face of faces)face.paint=face.eyes.map(eye=>prepareEye(eye,face.yaw,face.pigment)).filter(Boolean);
+  ready=true;
+  if(target)aim(...target);
+ }
+ if(image.complete && image.naturalWidth)prepare();
+ else image.addEventListener('load',prepare,{once:true});
+ return {aim,reset};
+}
+
+function aimHeroArtwork(x,y) {
+ pointingFinger?.aim(x,y);
+ paintedGaze?.aim(x,y);
+}
+
+function enableWinePour(hand,finger) {
+ const root=document.documentElement;
+ let animation=null;
+ function beginWine() {
+  hand.classList.remove('is-retreating');
   finger?.relax();
-  const root=document.documentElement;
   if(root.dataset.wineState!=='done')root.dataset.wineState='pouring';
   document.dispatchEvent(new Event('caravaggio-pour'));
  }
- if(document.documentElement.dataset.wineState){button.disabled=true;beginWine();}
-
- function measureFruit() {
-  const box=source.getBoundingClientRect();
-  fruit.style.setProperty('--fruit-size',box.width+'px');
-  return box;
- }
- function offsetFromGrip(x,y,grip) {
-  return `translate(${x-grip.left-grip.width/2}px,${y-grip.top-grip.height/2}px)`;
- }
- function positionDrag() {
-  if(drag) fruit.style.transform=offsetFromGrip(drag.x,drag.y,pocket.getBoundingClientRect());
- }
- function releaseCapture() {
-  const id=drag?.id;
-  drag=null;
-  if(id!=null && button.hasPointerCapture(id)) button.releasePointerCapture(id);
- }
- function cancelDrag() {
-  if(!drag) return;
-  releaseCapture();
-  fruit.hidden=true;
-  fruit.style.transform='';
-  button.classList.remove('is-dragging');
-  hand.classList.remove('is-receiving');
- }
- async function offer(x,y,grip) {
-  const run=++sequence;
+ if(root.dataset.wineState){beginWine();return;}
+ hand.disabled=false;
+ hand.addEventListener('click',async()=>{
+  if(hand.disabled || root.classList.contains('copy-editing'))return;
+  hand.disabled=true;
   try{sessionStorage.setItem('caravaggio-wine','0');}catch{}
-  releaseCapture();
-  finger?.reset();
-  fruit.hidden=false;
-  fruit.style.transform='';
-  hand.classList.remove('is-receiving');
-  hand.classList.add('is-holding');
-  button.classList.remove('is-dragging');
-  button.disabled=true;
+  if(reducedMotion.matches){beginWine();return;}
 
-  const still=reducedMotion.matches;
-  if(!still) animate(fruit,[{transform:offsetFromGrip(x,y,grip)},{transform:'none'}],
-   {duration:350,easing:'cubic-bezier(.2,.7,.2,1)'});
-  const exitFrames=still?[{opacity:1},{opacity:0}]:[{transform:'translateX(0)'},{transform:'translateX(110%)'}];
-  const exit=await animate(hand,exitFrames,{delay:900,duration:still?150:3200,easing:'cubic-bezier(.45,0,.35,1)',fill:'forwards'});
-  if(run!==sequence){exit.cancel();return;}
-  fruit.hidden=true;hand.classList.add('is-offered');finger?.relax();
-  const returnFrames=still?[{opacity:0},{opacity:1}]:[{transform:'translateX(110%)'},{transform:'translateX(0)'}];
-  const entrance=await animate(hand,returnFrames,{delay:800,duration:still?150:3800,easing:'cubic-bezier(.35,0,.25,1)',fill:'both'});
-  exit.cancel();entrance.cancel();
-  if(run===sequence)beginWine();
- }
- button.addEventListener('pointerdown',event=>{
-  if(event.button!==0 || !event.isPrimary || drag || button.disabled ||
-   document.documentElement.classList.contains('copy-editing')) return;
-  measureFruit();
-  drag={id:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,moved:false};
-  button.setPointerCapture(event.pointerId);
-  positionDrag();
-  fruit.hidden=false;
-  button.classList.add('is-dragging');
-  hand.classList.add('is-receiving');
-  moveLens(event);
+  finger?.reset();
+  hand.classList.add('is-retreating');
+  const offscreen={transform:'translateX(110%)'};
+  const atRest={transform:'translateX(0)'};
+  const exit=animation=hand.animate([atRest,offscreen],
+   {duration:3200,easing:'cubic-bezier(.45,0,.35,1)',fill:'forwards'});
+  try{await exit.finished;}catch{return;}
+  finger?.relax();
+  const entrance=animation=hand.animate([offscreen,atRest],
+   {delay:800,duration:3800,easing:'cubic-bezier(.35,0,.25,1)',fill:'both'});
+  exit.cancel();
+  try{await entrance.finished;}catch{return;}
+  entrance.cancel();
+  animation=null;
+  beginWine();
  });
- button.addEventListener('pointermove',event=>{
-  if(drag?.id!==event.pointerId) return;
-  drag.x=event.clientX; drag.y=event.clientY;
-  if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)>=4) drag.moved=true;
-  positionDrag();
- });
- button.addEventListener('pointerup',event=>{
-  if(drag?.id!==event.pointerId) return;
-  const grip=pocket.getBoundingClientRect(), cx=event.clientX, cy=event.clientY;
-  // Accept a drop across the fingers or palm, then settle it into the grip.
-  const palm=hand.getBoundingClientRect();
-  const pad=Math.max(12,grip.width*.22);
-  if(!drag.moved || (cx>=grip.left-pad && cx<=palm.left+palm.width*.65+pad &&
-   cy>=palm.top+palm.height*.12-pad && cy<=grip.bottom+pad)) offer(cx,cy,grip);
-  else cancelDrag();
- });
- button.addEventListener('click',event=>{
-  if(event.detail!==0 || button.disabled || document.documentElement.classList.contains('copy-editing')) return;
-  const box=measureFruit();
-  offer(box.left+box.width/2,box.top+box.height/2,pocket.getBoundingClientRect());
- });
- button.addEventListener('lostpointercapture',cancelDrag);
- button.addEventListener('pointercancel',cancelDrag);
- button.addEventListener('keydown',event=>{if(event.key==='Escape') cancelDrag()});
- window.addEventListener('blur',cancelDrag);
  window.addEventListener('pagehide',()=>{
-  cancelDrag();sequence++;
-  for(const animation of animations)animation.cancel();
-  for(const animation of hand.getAnimations())animation.cancel();
-  if(button.disabled)beginWine();
+  if(!animation)return;
+  animation.cancel();
+  animation=null;
+  beginWine();
  });
- window.addEventListener('scroll',positionDrag,{passive:true,capture:true});
- window.addEventListener('resize',positionDrag);
 }
 if(wrist) window.addEventListener('resize',()=>{
- if(lens.classList.contains('is-visible')) pointingFinger?.aim(lensX,lensY);
+ if(lens.classList.contains('is-visible')) aimHeroArtwork(lensX,lensY);
  else if(reducedMotion.matches && wrist.classList.contains('is-pointing')) pointingFinger?.aim(targetX,targetY);
 });
 function setPointedProject(link) {
@@ -411,6 +480,7 @@ function hideLens() {
  document.documentElement.classList.remove('has-dot-cursor');
  setPointedProject(null);
  pointingFinger?.reset();
+ paintedGaze?.reset();
 }
 function followPointer(now) {
  if(checkScrolledTarget) {
@@ -430,7 +500,7 @@ function followPointer(now) {
  const moving=Math.max(Math.hypot(targetX-lensX,targetY-lensY),Math.hypot(targetX-leadX,targetY-leadY))>.25;
  if(!moving) {lensX=leadX=targetX; lensY=leadY=targetY;}
  lens.style.transform=`translate3d(${lensX}px,${lensY}px,0)`;
- pointingFinger?.aim(lensX,lensY);
+ aimHeroArtwork(lensX,lensY);
  lensFrame=moving?requestAnimationFrame(followPointer):0;
 }
 function updateLensTarget(element) {
@@ -454,13 +524,13 @@ function moveLens(event) {
   return;
  }
  if(!updateLensTarget(event.target)) return;
- if(!lens.classList.contains('is-visible') || fruitButton?.classList.contains('is-dragging')) {
+ if(!lens.classList.contains('is-visible')) {
   cancelAnimationFrame(lensFrame);
   lensFrame=0;
   checkScrolledTarget=false;
   lensX=leadX=targetX; lensY=leadY=targetY;
   lens.style.transform=`translate3d(${lensX}px,${lensY}px,0)`;
-  pointingFinger?.aim(lensX,lensY);
+  aimHeroArtwork(lensX,lensY);
   lens.classList.add('is-visible');
   document.documentElement.classList.add('has-dot-cursor');
   return;
@@ -474,7 +544,6 @@ document.addEventListener('pointercancel',hideLens);
 document.addEventListener('keydown',hideLens);
 document.addEventListener('portfolio-copy-preview',hideLens);
 window.addEventListener('scroll',()=>{
- if(fruitButton?.classList.contains('is-dragging')) return;
  if(reducedMotion.matches && wrist?.classList.contains('is-pointing')) pointingFinger?.aim(targetX,targetY);
  if(!lens.classList.contains('is-visible')) return;
  checkScrolledTarget=true;

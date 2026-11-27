@@ -595,6 +595,7 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 .lora-study-strip{position:absolute;left:16%;right:11%;bottom:11%;height:15%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .lora-study-strip span{border:1px solid #e7e3dc;background:linear-gradient(calc(35deg + var(--patch)*33deg),#a9a59e,#dedad2 48%,#89867f);border-radius:3px;box-shadow:0 2px 5px #00000008}
 /* Display type is intentionally smaller than the earlier oversized iteration. */
+.home-page{--calling-wine:#b51f2c}
 .home-page .hero{--headline-top:61.8034svh;position:relative;isolation:isolate;overflow:clip;height:auto;min-height:0;padding-top:var(--headline-top)}
 .calling-scene{position:absolute;inset:0 0 auto;height:var(--headline-top);z-index:1;pointer-events:none;user-select:none}
 .calling-water{position:absolute;inset:0 0 auto;height:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none}
@@ -605,28 +606,18 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 /* Keep BRUCEXIE at the painting anchor. The fourth line extends behind the figures. */
 .calling-inscription > span:last-child{position:absolute;top:100%;left:0;width:max-content}
 .calling-figures{position:relative;display:block;width:100%;height:auto}
-.calling-wrist{position:absolute;left:100%;top:28.4%;width:clamp(108px,13.4vw,360px);aspect-ratio:890/375;translate:-90.9% -51%}
-.calling-hand,.calling-thumb{display:block;width:100%;height:100%}
-.calling-thumb{position:absolute;inset:0;z-index:2;visibility:hidden;clip-path:url(#calling-thumb-mask)}
-.calling-wrist:is(.is-receiving,.is-holding) .calling-thumb{visibility:visible}
-.calling-wrist canvas{position:absolute;right:0;bottom:0;width:102.24719%;height:124%}
-.calling-wrist.is-pointing .calling-hand{visibility:hidden}
-.calling-fruit{
- position:absolute;z-index:2;display:block;width:var(--type-title);aspect-ratio:1;
- margin:0;padding:0;border:0;border-radius:50%;background:transparent;touch-action:none;user-select:none
+.calling-eye{position:absolute;display:block;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .calling-eye{transition:opacity var(--motion-feedback) var(--motion-ease)}
+ .calling-group.is-looking .calling-eye{opacity:1}
 }
-.calling-fruit[hidden]{display:none}
-.calling-fruit:disabled{visibility:hidden}
-.calling-fruit img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.calling-fruit.is-dragging img{visibility:hidden}
-.hero:has(.calling-fruit) h1{padding-inline-end:calc(var(--type-title) + 24px)}
-@media(max-width:620px){.hero:has(.calling-fruit) h1{padding-inline-end:calc(var(--type-title) + 16px)}}
-.calling-grip{position:absolute;z-index:1;left:2%;top:28%;width:34.5%;aspect-ratio:320/304}
-.held-fruit{position:absolute;left:50%;top:50%;translate:-50% -50%;width:var(--fruit-size);height:var(--fruit-size);max-width:none;object-fit:contain}
+.calling-wrist{position:absolute;left:100%;top:28.4%;width:clamp(108px,13.4vw,360px);aspect-ratio:890/375;translate:-90.9% -51%;padding:0;border:0;background:transparent}
+.calling-wrist:enabled{pointer-events:auto;cursor:pointer}
+.calling-hand{display:block;width:100%;height:100%;pointer-events:none}
+.calling-wrist canvas{position:absolute;right:0;bottom:0;width:102.24719%;height:124%;pointer-events:none}
+.calling-wrist.is-pointing .calling-hand{visibility:hidden}
 /* Wine occupies the existing fluid cells; its stream never adds tank volume. */
-.calling-water .wine-glyphs{color:#b51f2c}
-.calling-wrist.is-offered .calling-thumb{visibility:hidden}
-html[data-wine-state] .calling-fruit{visibility:hidden}
+.calling-water .wine-glyphs{color:var(--calling-wine)}
 @media(max-width:620px){
  .calling-group{--figure-crop:16vw;width:min(82vw,76svh);transform:translateY(3%)}
  .calling-wrist{top:max(84px,28.4%)}
