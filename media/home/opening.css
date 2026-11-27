@@ -1,0 +1,59 @@
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--canvas, #fff);
+}
+.opening-window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  translate: -50% -50%;
+  overflow: hidden;
+  z-index: 1;
+  clip-path: inset(50%);
+  will-change: clip-path, transform;
+}
+.opening-images {
+  position: absolute;
+  inset: 0;
+}
+.opening-images img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.opening-name {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .19em;
+  color: var(--text-primary, #252525);
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: clamp(28px, 6.1vw, 96px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.069em;
+  pointer-events: none;
+}
+.opening-name span {
+  display: block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.opening[hidden] { display: none; }
+html.opening-pending, html.opening-playing { overflow: hidden; }
+html.opening-pending .opening[hidden] { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .opening, html.opening-pending .opening[hidden] { display: none; }
+}
