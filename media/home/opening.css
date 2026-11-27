@@ -52,7 +52,13 @@
 }
 
 .opening[hidden] { display: none; }
-html.opening-pending, html.opening-playing { overflow: hidden; }
+/* Keep the hero and its fluid grid the same width when scrolling unlocks. */
+@media (min-width: 768px) {
+  html:has(> body > .home-page) { scrollbar-gutter: stable; }
+}
+@supports (scrollbar-gutter: stable) and selector(html:has(.home-page)) {
+  html.opening-pending, html.opening-playing { overflow: hidden; }
+}
 html.opening-pending .opening[hidden] { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .opening, html.opening-pending .opening[hidden] { display: none; }
