@@ -735,3 +735,164 @@ phoneView.addEventListener('change',()=>{
  else startDesktop();
 });
 startDesktop();
+
+function liquidDotStyle() {
+  return {
+    ink: '#494949',
+    pitch() {
+      const host = window.frameElement;
+      const scale = host && host.offsetWidth ? host.getBoundingClientRect().width / host.offsetWidth : 1;
+      if (!scale) return 7.1;
+      const width = Math.min(414, innerHeight * scale * .56, innerWidth * scale * .43);
+      return width > 0 ? 1.55 * width / (90 * scale) : 7.1;
+    },
+    grain: (col, row) => ((col * 53 + row * 79 + col * row * 13) % 97) / 97,
+    visible: (value, grain) => grain <= .26 + value * .66,
+    radius: (pitch, value, grain) => pitch * (.125 + value * .128 + grain * .028),
+    band: value => Math.min(4, Math.floor(value * 5)),
+    opacity: band => .28 + band * .14
+  };
+}
+// The half-tone and reveal share a single image placement so the paint stays registered.
+(function mountFruitCollage() {
+  const stage = document.querySelector('.fruit-stage');
+  if (!stage) return;
+  const source = stage.querySelector('img');
+  const dots = stage.querySelector('.fruit-dots');
+  const reveal = stage.querySelector('.fruit-reveal');
+  const ink = dots.getContext('2d');
+  const paint = reveal.getContext('2d');
+  const sampler = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+  if (!ink || !paint || !sampler) return;
+
+  const dotStyle = liquidDotStyle();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const linger = 720;
+  let width, height, imageX, imageY, imageWidth, imageHeight, radius;
+  let pointer = null;
+  let trail = [];
+  let frame = 0;
+  let pinned = false;
+
+  function layout() {
+    if (!source.naturalWidth || !stage.clientWidth) return;
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    for (const canvas of [dots, reveal]) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+    ink.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint.setTransform(dpr, 0, 0, dpr, 0, 0);
+    radius = Math.min(76, Math.max(36, height * .22));
+    const pitch = dotStyle.pitch();
+    imageHeight = Math.min(height, width * source.naturalHeight / source.naturalWidth);
+    imageWidth = imageHeight * source.naturalWidth / source.naturalHeight;
+    imageX = width - imageWidth;
+    imageY = height - imageHeight;
+
+    // One averaged luminance sample per dot retains highlights on the grapes and basket weave.
+    const cols = Math.ceil(width / pitch);
+    const rows = Math.ceil(height / pitch);
+    sampler.canvas.width = cols;
+    sampler.canvas.height = rows;
+    sampler.imageSmoothingQuality = 'high';
+    sampler.drawImage(source, imageX / pitch, imageY / pitch, imageWidth / pitch, imageHeight / pitch);
+    const pixels = sampler.getImageData(0, 0, cols, rows).data;
+    ink.fillStyle = dotStyle.ink;
+    for (let row = 0; row < rows; row++) {
+      const y = (row + .5) * pitch;
+      for (let col = 0; col < cols; col++) {
+        const x = (col + .5) * pitch;
+        const i = (row * cols + col) * 4;
+        const alpha = pixels[i + 3] / 255;
+        if (alpha < .15) continue;
+        const luminance = (.2126 * pixels[i] + .7152 * pixels[i + 1] + .0722 * pixels[i + 2]) / 255;
+        const shadow = Math.pow(1 - luminance, 1.65);
+        const density = alpha * (.18 + .82 * shadow);
+        if (density < 38 / 255) continue;
+        const value = Math.sqrt(density);
+        const grain = dotStyle.grain(col, row);
+        if (!dotStyle.visible(value, grain)) continue;
+        const fade = .52 + .48 * Math.min(1, x / (width * .38));
+        ink.globalAlpha = fade * dotStyle.opacity(dotStyle.band(value));
+        ink.beginPath();
+        ink.arc(x, y, dotStyle.radius(pitch, value, grain), 0, Math.PI * 2);
+        ink.fill();
+      }
+    }
+    stage.disabled = false;
+    pointer = null;
+    trail = [];
+    drawReveal(performance.now());
+  }
+
+  function stamp(point, strength) {
+    const brush = paint.createRadialGradient(point.x, point.y, radius * .46, point.x, point.y, radius);
+    brush.addColorStop(0, 'rgba(0,0,0,' + strength + ')');
+    brush.addColorStop(1, 'transparent');
+    paint.fillStyle = brush;
+    paint.fillRect(point.x - radius, point.y - radius, radius * 2, radius * 2);
+  }
+
+  function drawReveal(now) {
+    paint.clearRect(0, 0, width, height);
+    if (pinned) {
+      paint.drawImage(source, imageX, imageY, imageWidth, imageHeight);
+      return;
+    }
+    trail = trail.filter(point => now - point.time < linger);
+    for (const point of trail) stamp(point, (1 - (now - point.time) / linger) ** 2);
+    if (pointer) stamp(pointer, 1);
+    if (pointer || trail.length) {
+      paint.globalCompositeOperation = 'source-in';
+      paint.drawImage(source, imageX, imageY, imageWidth, imageHeight);
+      paint.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  function wake() {
+    if (frame) return;
+    frame = requestAnimationFrame(now => {
+      frame = 0;
+      drawReveal(now);
+      if (trail.length && !pinned) wake();
+    });
+  }
+
+  stage.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || pinned || stage.disabled) return;
+    const bounds = stage.getBoundingClientRect();
+    const next = {x:(event.clientX - bounds.left) * width / bounds.width,
+                  y:(event.clientY - bounds.top) * height / bounds.height};
+    if (pointer && !reducedMotion.matches) {
+      const distance = Math.hypot(next.x - pointer.x, next.y - pointer.y);
+      const steps = Math.ceil(distance / (radius * .3));
+      const time = performance.now();
+      for (let n = 0; n < steps; n++) {
+        trail.push({x:pointer.x + (next.x - pointer.x) * n / steps,
+                    y:pointer.y + (next.y - pointer.y) * n / steps, time});
+      }
+      trail = trail.slice(-30);
+    }
+    pointer = next;
+    wake();
+  });
+  stage.addEventListener('pointerleave', () => {
+    if (pointer && !reducedMotion.matches) trail.push({...pointer, time:performance.now()});
+    pointer = null;
+    wake();
+  });
+  stage.addEventListener('click', () => {
+    pinned = !pinned;
+    stage.setAttribute('aria-pressed', String(pinned));
+    pointer = null;
+    trail = [];
+    wake();
+  });
+  source.addEventListener('load', layout);
+  new ResizeObserver(layout).observe(stage);
+  window.addEventListener('resize', layout);
+  layout();
+})();

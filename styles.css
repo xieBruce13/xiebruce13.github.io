@@ -11,22 +11,22 @@
   --type-subheading: 24px;
   --type-section: 36px;
   --type-title: 76px;
+  --calling-figure-width: min(44.4vw, 82svh);
   --edge: #e6e6e6;
   --gallery-border-width: 1px;
   --gallery-film-inset: 22px;
   --gallery-radius: 18px;
   --gallery-aspect: 1;
-  --gallery-gap: 16px;
+  --gallery-gap: clamp(20px, 2vw, 32px);
   --gallery-title: var(--type-subheading);
   --gallery-inset: 26px;
   --motion-ease: cubic-bezier(.2,.7,.2,1);
   --motion-feedback: 220ms;
   --motion-object: 550ms;
 }
-@media(max-width:1000px){:root{--gallery-gap:18px;--gallery-inset:22px}}
+@media(max-width:1000px){:root{--gallery-inset:22px}}
 @media(min-width:810px) and (max-width:960px){:root{--gallery-film-inset:12px}}
-@media(max-width:809px){:root{--gallery-gap:16px;--gallery-inset:22px}}
-@media(max-width:620px){:root{--type-title:44px;--type-section:30px;--type-subheading:22px}}
+@media(max-width:620px){:root{--type-title:44px;--type-section:30px;--type-subheading:22px;--calling-figure-width:min(82vw,76svh)}}
 @media(max-width:520px){:root{--gallery-inset:24px}}
 
 @layer components {
@@ -505,17 +505,44 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 @media(prefers-reduced-motion:reduce){.project-card .art-shape{transition:none!important}.project-card>.project-image:hover .art-eye-tracking-thingz .art-shape{transform:translate(-15%,-30%)}.project-card>.project-image:hover .art-co-hive .art-shape{transform:rotate(10deg)}}
 
 /* White, editorial project gallery. Canonical rules: docs/DESIGN_SYSTEM.md. */
-.work-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px var(--gallery-gap);width:calc(100% - 48px);max-width:none;margin:0 auto;padding:var(--gallery-top-space,24px) 0 16px;scroll-margin-top:90px;background:transparent}
+.work-gallery,.portfolio-footer{--gallery-gutter:24px;width:calc(100% - 2 * var(--gallery-gutter));margin-inline:auto}
+.work-gallery{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ align-items:start;
+ gap:clamp(40px,4vw,64px) var(--gallery-gap);
+ padding:48px 0 24px;
+ scroll-margin-top:24px;
+}
+.gallery-heading{--intro-lift:clamp(24px,5svh,48px);grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) min(49%,620px);row-gap:clamp(32px,5svh,56px);column-gap:16px;scroll-margin-top:var(--intro-lift)}
+/* Measure the lift from the visible top of DESIGN. */
+.gallery-intro{grid-area:1/1;align-self:start;margin-inline-start:calc(var(--gutter) - var(--gallery-gutter));margin-top:calc(.53em - .5cap - .26 * var(--type-subheading) - var(--intro-lift))}
+@media(min-width:768px){
+ .home-page .work-gallery{padding-top:clamp(96px,16svh,176px)}
+}
+.gallery-heading h2{grid-area:2/1/3/-1;align-self:end;margin:0;margin-inline-start:calc(var(--gutter) - var(--gallery-gutter));text-align:left;scroll-margin-top:clamp(16px,18svh,192px)}
+.gallery-fruit{grid-area:1/2;position:relative;isolation:isolate;display:flex;flex-direction:column;align-self:start}
+.gallery-fruit-art{position:relative;z-index:1;aspect-ratio:980/446}
+.fruit-inscription{order:-1;margin:0 0 -1.45em;text-align:right}
+.fruit-inscription > span{display:block}
+.fruit-stage{display:block;position:absolute;right:30%;bottom:2%;width:min(202%,74vw);aspect-ratio:2200/426;padding:0;border:0;background:transparent;touch-action:pan-y pinch-zoom}
+.fruit-stage img,.fruit-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:right bottom;pointer-events:none}
+.gallery-fruit-art>.painted-fruit{position:absolute;right:0;bottom:0;display:block;width:133.76%;max-width:none;height:auto;pointer-events:none;filter:sepia(.13) saturate(.93) contrast(1.15) brightness(.86)}
+.fruit-stage:enabled .fruit-dot-source{opacity:0}
+.fruit-stage:focus-visible{outline:1px dotted var(--text-secondary);outline-offset:3px}
+.gallery-intro{position:relative;z-index:2;pointer-events:none}
+.gallery-intro a{pointer-events:auto}
 .work-gallery>.project-card{position:relative;min-width:0}
-.work-gallery>.project-card>.project-image{display:block;position:relative;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:var(--gallery-aspect);margin:0;border-radius:var(--gallery-radius);border:var(--gallery-border-width) solid var(--edge);outline:none;overflow:hidden;background:var(--canvas);transform:none;box-shadow:none}
+.work-gallery>.project-card>.project-image{display:block;position:relative;width:100%;aspect-ratio:var(--gallery-aspect);margin:0;border-radius:var(--gallery-radius);border:var(--gallery-border-width) solid var(--edge);outline:none;overflow:hidden;background:var(--canvas)}
 .work-gallery>.project-card>.project-image:focus-visible{outline:2px solid var(--text-primary);outline-offset:5px}
 .work-gallery .gallery-film{position:absolute;inset:0;display:block;overflow:hidden;background:#1b2531}
 .work-gallery .gallery-film video{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.work-gallery .gallery-pison video{object-position:center 26%}
 .work-gallery .gallery-lora video{object-position:center 37%}
 .work-gallery .gallery-still img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
 .work-gallery .gallery-film video,.work-gallery .gallery-still img{transition:transform var(--motion-object) var(--motion-ease)}
 .work-gallery .project-image:is(:hover,:focus-visible) :is(.gallery-film video,.gallery-still img){transform:scale(1.04)}
-.work-gallery .gallery-film::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(24,24,24,.85);pointer-events:none}
+.work-gallery .gallery-film::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(18,18,18,.9);pointer-events:none}
 .work-gallery .project-image:focus-visible .gallery-film::after{opacity:0}
 @media(any-hover:hover){
  .work-gallery .project-card:hover .gallery-film::after{opacity:0}
@@ -524,8 +551,15 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
  .work-gallery .gallery-film::after{transition:opacity var(--motion-feedback) var(--motion-ease)}
 }
 .work-gallery .gallery-film-meta{position:absolute;z-index:2;inset-inline:var(--gallery-film-inset);bottom:20px;display:flex;align-items:baseline;gap:8px;pointer-events:none}
-.work-gallery .gallery-film-title{color:#fff;font-size:clamp(18px,1.7vw,25px);font-weight:500;line-height:1.1;letter-spacing:-.035em;text-align:left;white-space:nowrap}
-.work-gallery .gallery-card-category{margin:12px 1px 0;margin-inline-start:calc(var(--gallery-film-inset) + var(--gallery-border-width));color:#777;font-size:13px;font-weight:400;line-height:1.5;letter-spacing:0;text-align:left}
+.work-gallery .gallery-film-title{color:#fff;font-weight:500;text-align:left}
+.work-gallery .gallery-card-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding-inline:calc(var(--gallery-film-inset) + var(--gallery-border-width))}
+.work-gallery .gallery-card-meta time{font-weight:600;font-variant-numeric:tabular-nums}
+.work-gallery .gallery-card-category{color:var(--text-secondary);text-align:end}
+.portfolio-footer{margin-top:40px;padding-bottom:24px}
+.portfolio-footer-details{display:grid;justify-items:start;gap:8px;padding-bottom:32px;font-style:normal;overflow-wrap:anywhere}
+.portfolio-footer .footer-profile{font-weight:600}
+.portfolio-footer a:hover{text-decoration:underline;text-underline-offset:.18em}
+.portfolio-footer-copyright{border-top:1px solid var(--edge);padding-top:16px;color:var(--text-secondary)}
 .work-gallery .project-art{min-height:0;height:100%;container-type:size;background:var(--canvas);color:var(--text-primary);transform:none!important}
 .work-gallery .project-open,.work-gallery .is-pointer .project-open{position:absolute;left:auto;top:20px;right:20px;bottom:auto;width:36px;height:36px;opacity:0;transform:translate(-3px,3px);background:var(--canvas);border:1px solid var(--edge);color:var(--text-primary);backdrop-filter:none;transition:opacity var(--motion-feedback),transform var(--motion-feedback);pointer-events:none}
 .work-gallery .project-open .ui-icon{width:16px;height:16px}
@@ -580,7 +614,7 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 .qwen-creative-three{left:56%;top:59%;width:35%;height:31%;display:grid;place-items:center;background:#eee}.qwen-creative-three .ui-icon{width:36%;height:60%;color:#555}
 .qwen-flow-line{position:absolute;left:40%;top:44%;width:16%;height:30%;border:1px solid #aaa;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
 .qwen-flow-node{position:absolute;left:42%;top:55%;width:13%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid #bbb}.qwen-flow-node .ui-icon{width:60%;height:60%}
-/* Four square covers share one title and category system. */
+/* All covers share one title and category system. */
 .work-gallery .qwen-canvas{left:12%;top:16%;width:76%;height:70%}
 .work-gallery .eye-optic{left:9%;top:22%;width:82%}
 .work-gallery .cover-phone{right:8%;top:10%;height:96%;max-width:51%}
@@ -600,7 +634,7 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 .calling-scene{position:absolute;inset:0 0 auto;height:var(--headline-top);z-index:1;pointer-events:none;user-select:none}
 .calling-water{position:absolute;inset:0 0 auto;height:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none}
 .calling-water pre{position:absolute;inset:auto 0 0;margin:0;color:#494949;white-space:pre}
-.calling-group{--figure-crop:8.75vw;position:absolute;bottom:0;left:calc(-1 * var(--figure-crop));width:min(44.4vw,82svh);transform:translateY(13%);container-type:inline-size}
+.calling-group{--figure-crop:8.75vw;position:absolute;bottom:0;left:calc(-1 * var(--figure-crop));width:var(--calling-figure-width);transform:translateY(13%);container-type:inline-size}
 .calling-inscription{position:absolute;left:calc(var(--figure-crop) + var(--gutter));top:20%;transform:translateY(-100%);margin:0}
 .calling-inscription > span{display:block}
 /* Keep BRUCEXIE at the painting anchor. The fourth line extends behind the figures. */
@@ -619,31 +653,27 @@ html:not(.copy-editing) .pison-case h2 > span:empty {display:none}
 /* Wine occupies the existing fluid cells; its stream never adds tank volume. */
 .calling-water .wine-glyphs{color:var(--calling-wine)}
 @media(max-width:620px){
- .calling-group{--figure-crop:16vw;width:min(82vw,76svh);transform:translateY(3%)}
+ .calling-group{--figure-crop:16vw;transform:translateY(3%)}
  .calling-wrist{top:max(84px,28.4%)}
 }
 .hero h1{font-size:clamp(44px,4.7vw,60px);letter-spacing:-.06em;line-height:1.08}
 .hero>p{font-size:clamp(21px,2vw,26px);line-height:1.3;letter-spacing:-.035em}
 @media(min-width:810px){
- .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;padding-bottom:4px}
- .hero h1{grid-column:1/-1}
- .hero-bottom{align-self:end;margin:0}
+ .hero{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:4px}
 }
-@media(min-width:1600px){.home-page{--gallery-top-space:30px}.work-gallery{row-gap:42px}}
-@media(max-width:1000px){.work-gallery{width:calc(100% - 40px);column-gap:16px;row-gap:24px}}
-@media(min-width:810px) and (max-width:960px){.work-gallery .gallery-film-meta{bottom:12px}.work-gallery .gallery-film-title{font-size:16px}}
-@media(max-width:809px){.work-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.work-gallery .project-open{opacity:1;top:17px;right:17px;width:30px;height:30px}.work-index{padding-top:125px}.work-index>h1{padding:0;width:92%}.hero h1{font-size:clamp(38px,8vw,52px)}.hero>p{font-size:21px}}
-@media(max-width:620px){.work-gallery .cover-watch{top:44%;height:58%}.work-gallery{grid-template-columns:1fr;max-width:none;width:calc(100% - 32px);gap:22px}.work-gallery>.project-card>.project-image{aspect-ratio:var(--gallery-aspect)}.hero h1{font-size:40px}.hero>p{font-size:20px}.placeholder-label{font-size:14px}}
+@media(max-width:1000px){.work-gallery,.portfolio-footer{--gallery-gutter:20px}}
+@media(min-width:810px) and (max-width:960px){.work-gallery .gallery-film-meta{bottom:12px}}
+@media(max-width:809px){.work-gallery .project-open{opacity:1;top:17px;right:17px;width:30px;height:30px}.work-index{padding-top:125px}.work-index>h1{padding:0;width:92%}.hero h1{font-size:clamp(38px,8vw,52px)}.hero>p{font-size:21px}}
+@media(max-width:809px){.work-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.work-gallery{grid-template-columns:1fr;gap:22px;padding-top:24px}}
+@media(max-width:620px){.work-gallery .cover-watch{top:44%;height:58%}.work-gallery,.portfolio-footer{--gallery-gutter:16px}.hero h1{font-size:40px}.hero>p{font-size:20px}.placeholder-label{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.work-gallery *{transition:none!important}.work-gallery .gallery-film video,.work-gallery .gallery-still img,.work-gallery .project-image:hover .gallery-film video,.work-gallery .project-image:focus-visible .gallery-film video{transform:none!important}.work-gallery .project-image:hover .cover-watch,.work-gallery .project-image:focus-visible .cover-watch{transform:rotate(-12deg)}.work-gallery .project-image:hover .hive-door,.work-gallery .project-image:focus-visible .hive-door{transform:none}}
 
 /* Selected neutral surfaces give the gallery a quiet alternating rhythm. */
 .work-gallery>.project-card:nth-child(1) .project-art,.work-gallery>.project-card:nth-child(3) .project-art,.work-gallery>.project-card:nth-child(5) .project-art{background:#f3f3f3}
-.hero-bottom{justify-content:flex-end}
 .contact-page .pill{border:1px solid var(--edge)}.contact-page .pill span{background:#eee;color:#171717}
 @media(max-width:809px){
- .home-page{--gallery-top-space:20px}
  .hero{padding-bottom:12px}
- .hero-bottom{margin-top:12px}
 }
 
 /* Qwen shares Pison's content edges and the portfolio's five type roles. */
@@ -1023,7 +1053,7 @@ html:not(.copy-editing) .folio-deck:empty+.folio-works {margin-top:32px}
   .header nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
 @media (forced-colors: none) {
-  .headline-ending { filter: blur(.048em); }
+  html:not(.copy-editing) .headline-ending { filter: blur(.074em); }
 }
 
 .pointer-lens { display: none; }
@@ -1111,6 +1141,21 @@ html:not(.copy-editing) .folio-deck:empty+.folio-works {margin-top:32px}
 }
 /* The component layer owns layout. This sheet assigns all live text to five
    responsive roles, including inline diagrams, menus and expanded panels. */
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('/fonts/PlayfairDisplay-ExtraBoldItalic.woff2') format('woff2');
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+.brand-first-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.06em;
+  letter-spacing: -.025em;
+  font-synthesis: none;
+}
 body {
   font-size: var(--type-body);
   color: var(--text-primary);
@@ -1131,28 +1176,31 @@ html:not(.copy-editing) main :is(p, h1, h2, h3, h4, figcaption):empty {
 :where(header, main, footer, .skip, header *, main *, footer *):not(:where(svg, svg *)) {
   font-size: inherit;
 }
-:where(h1, h2, h3, .calling-inscription) {
+:where(h1, h2, h3, .calling-inscription, .fruit-inscription) {
   color: var(--text-primary);
   font-weight: 450;
 }
-h1, .hero h1, .calling-inscription {
+h1, .hero h1, .gallery-heading h2, .calling-inscription, .fruit-inscription {
   font-size: var(--type-title);
   line-height: 1.06;
   letter-spacing: -.05em;
   overflow-wrap: break-word;
 }
-.calling-inscription {
-  font-size: min(8cqw, var(--type-title));
+.calling-inscription, .fruit-inscription, .gallery-heading h2, .gallery-intro {
+  font-size: min(calc(.08 * var(--calling-figure-width)), var(--type-title));
 }
+.fruit-inscription { color: #000; }
+.fruit-inscription .headline-ending { color: var(--text-faint); }
 @media (orientation: landscape) and (max-height: 460px) {
-  .calling-inscription { font-size: min(8cqw, max(14px, calc(11svh - 22px))); }
+  .calling-inscription, .fruit-inscription, .gallery-heading h2, .gallery-intro { font-size: min(calc(.08 * var(--calling-figure-width)), max(14px, calc(11svh - 22px))); }
 }
 h2, .pison-phase-number, .pison-decision-copy h3, .pison-system-description h3 {
   font-size: var(--type-section);
   line-height: 1.15;
   letter-spacing: -.04em;
 }
-h3, .header .identity, .hero > p, .gallery-film-title, .contact-email,
+.header .identity { font-size: var(--type-body); line-height: 1.25; letter-spacing: -.025em; }
+h3, .gallery-intro > p, .gallery-film-title, .contact-email,
 .about-intro, .about-contact a, .flow-plate strong {
   font-size: var(--type-subheading);
   line-height: 1.25;
@@ -1161,21 +1209,24 @@ h3, .header .identity, .hero > p, .gallery-film-title, .contact-email,
 .hero h1 .hero-line-muted { color: var(--text-muted); }
 .hero h1 .hero-line-emphasis { color: var(--text-primary); }
 .calling-water pre { font: 700 var(--water-cell, 9px)/1 ui-monospace, Consolas, monospace; letter-spacing: calc(var(--water-cell, 9px) - 1ch); }
-.hero > p { color: var(--text-secondary); margin-top: 12px; }
-.gallery-film-title { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.gallery-intro > p { color: var(--text-secondary); }
+.gallery-intro > .hero-interests { max-width:65ch; margin-top:8px; color:#bdbdbd; text-wrap:pretty; }
+.gallery-intro > .intro-invitation { margin-top:8px; color:#bdbdbd; }
+.intro-invitation a { color:#000; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.15em; }
+.gallery-film-title { font-size:var(--type-section); white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 
-.header-role, .header nav, .header .language, .work-gallery .gallery-card-category,
+.header-role, .header nav, .header .language, .portfolio-footer,
 .menu-toggle, .pison-chapters, .pison-chat-bubble, .pison-answer,
 .pison-message-exchange, .pison-context-map,
 .eye-detail-flow figcaption p, .about-position-story .about-position-lead {
   font-size: var(--type-body);
 }
 .header-role, .header nav, .header .language { color: var(--text-primary); }
-.work-gallery .gallery-card-category {
-  color: var(--text-secondary);
+.work-gallery .gallery-card-meta {
   line-height: 1.25;
   letter-spacing: -.015em;
 }
+.work-gallery .gallery-card-meta, .portfolio-footer-copyright { font-size: var(--type-small); }
 :where(figcaption, small, dt, .eyebrow, .back, .hero-bottom, .section-label,
   .pison-eyebrow, .pison-film-media figcaption, .pison-text-link, .pison-source-link,
   .pison-decision-card > .pison-eyebrow, .pison-timestamps button > span:first-child,
@@ -1220,4 +1271,4 @@ h3, .header .identity, .hero > p, .gallery-film-title, .contact-email,
  .desktop-notice-name{color:var(--text-secondary);margin-bottom:16px!important}
 }
 /* Chinese shares all English type sizes; natural CJK spacing avoids squeezed glyphs. */
-html[lang="zh-CN"] main :is(h2,h3,p,li,dt,dd,figcaption):not(.calling-inscription){letter-spacing:0}
+html[lang="zh-CN"] main :is(h2,h3,p,li,dt,dd,figcaption):not(.calling-inscription,.fruit-inscription){letter-spacing:0}

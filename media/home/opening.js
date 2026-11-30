@@ -4,7 +4,7 @@
   const root = document.documentElement;
   if (!intro || (!frame && !root.classList.contains('opening-pending'))) return;
 
-  const content = frame ? [frame] : [...document.querySelectorAll('body > .skip, body > header, body > main')];
+  const content = frame ? [frame] : [...document.querySelectorAll('body > .skip, body > header, body > main, body > footer')];
   const openingAssets = JSON.parse(document.getElementById('opening-frames').textContent);
   const viewport = document.getElementById('opening-window');
   const pictures = document.getElementById('opening-images');

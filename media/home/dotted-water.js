@@ -19,7 +19,24 @@
   water.replaceChildren(surface);
   const context = surface.getContext('2d');
   if (!context) return;
-  const waterInk = '#494949', wineInk = '#b51f2c';
+  const dots = (function liquidDotStyle() {
+  return {
+    ink: '#494949',
+    pitch() {
+      const host = window.frameElement;
+      const scale = host && host.offsetWidth ? host.getBoundingClientRect().width / host.offsetWidth : 1;
+      if (!scale) return 7.1;
+      const width = Math.min(414, innerHeight * scale * .56, innerWidth * scale * .43);
+      return width > 0 ? 1.55 * width / (90 * scale) : 7.1;
+    },
+    grain: (col, row) => ((col * 53 + row * 79 + col * row * 13) % 97) / 97,
+    visible: (value, grain) => grain <= .26 + value * .66,
+    radius: (pitch, value, grain) => pitch * (.125 + value * .128 + grain * .028),
+    band: value => Math.min(4, Math.floor(value * 5)),
+    opacity: band => .28 + band * .14
+  };
+})();
+  const waterInk = dots.ink, wineInk = '#b51f2c';
   let renderedRows = 0;
   let pitch = 7.1;
 
@@ -55,11 +72,11 @@
         const level = sample(density, offset, across, down, tx, ty);
         if (level < 38) continue;
         const value = Math.sqrt(level / 255);
-        const grain = ((col * 53 + row * 79 + col * row * 13) % 97) / 97;
-        if (grain > .26 + value * .66) continue;
-        const radius = pitch * (.125 + value * .128 + grain * .028);
+        const grain = dots.grain(col, row);
+        if (!dots.visible(value, grain)) continue;
+        const radius = dots.radius(pitch, value, grain);
         const tint = progress !== null && sample(dyed, offset, across, down, tx, ty) > level * ((grain + .37) % 1);
-        const band = Math.min(4, Math.floor(value * 5));
+        const band = dots.band(value);
         const path = (tint ? winePaths : waterPaths)[band];
         path.moveTo(x + radius, y);
         path.arc(x, y, radius, 0, Math.PI * 2);
@@ -69,12 +86,12 @@
     context.clearRect(0, 0, surface.width, surface.height);
     context.fillStyle = waterInk;
     for (let band = 0; band < waterPaths.length; band++) {
-      context.globalAlpha = .28 + band * .14;
+      context.globalAlpha = dots.opacity(band);
       context.fill(waterPaths[band]);
     }
     context.fillStyle = wineInk;
     for (let band = 0; band < winePaths.length; band++) {
-      context.globalAlpha = .28 + band * .14;
+      context.globalAlpha = dots.opacity(band);
       context.fill(winePaths[band]);
     }
   }
@@ -979,11 +996,7 @@ self.onmessage = ({data}) => {
     const depthCells = Math.round(box.height * (cutInPainting - shoulderInPainting) / cell);
     const grid = [cols, rows, depthCells].join(':');
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    const host = window.frameElement;
-    const scale = host ? host.getBoundingClientRect().width / host.offsetWidth : 1;
-    // Use a looser grid than the 90-dot artwork to preserve the live wave's open gaps.
-    const artworkWidth = Math.min(414, innerHeight * scale * .56, innerWidth * scale * .43);
-    if (scale > 0 && artworkWidth > 0) pitch = 1.55 * artworkWidth / (90 * scale);
+    pitch = dots.pitch();
     surface.style.width = cols * cell + "px";
     surface.style.height = rows * cell + "px";
     const pixelWidth = Math.max(1, Math.round(cols * cell * dpr));
