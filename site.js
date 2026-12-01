@@ -715,11 +715,11 @@ pisonStories.forEach(story=>{
 });
 if(pisonStories.length){window.addEventListener('scroll',queueStories,{passive:true});window.addEventListener('resize',()=>{pisonStories.forEach(story=>delete story.dataset.static);queueStories()});reducedMotion.addEventListener('change',queueStories);compactStory.addEventListener('change',queueStories);updateStories()}
 
-// Keep chapter navigation accurate across the film and long conversation scene.
+// Keep chapter navigation accurate across the long conversation scene.
 const pisonSections=[...document.querySelectorAll('.pison-case > section[id]')];
 if(pisonSections.length){
  let chapterFrame=0;
- const chapterMap={'pison-concept':'pison-solution','pison-experience':'pison-solution'};
+ const chapterMap={'pison-experience':'pison-solution'};
  function updateChapter(){
   chapterFrame=0;let active='pison-overview';
   for(const section of pisonSections)if(section.getBoundingClientRect().top<=190)active=chapterMap[section.id]||section.id;
@@ -772,7 +772,6 @@ function liquidDotStyle() {
   let pointer = null;
   let trail = [];
   let frame = 0;
-  let pinned = false;
 
   function layout() {
     if (!source.naturalWidth || !stage.clientWidth) return;
@@ -838,12 +837,10 @@ function liquidDotStyle() {
 
   function drawReveal(now) {
     paint.clearRect(0, 0, width, height);
-    if (pinned) {
-      paint.drawImage(source, imageX, imageY, imageWidth, imageHeight);
-      return;
-    }
     trail = trail.filter(point => now - point.time < linger);
-    for (const point of trail) stamp(point, (1 - (now - point.time) / linger) ** 2);
+    for (const point of trail) {
+      stamp(point, reducedMotion.matches ? 1 : (1 - (now - point.time) / linger) ** 2);
+    }
     if (pointer) stamp(pointer, 1);
     if (pointer || trail.length) {
       paint.globalCompositeOperation = 'source-in';
@@ -857,15 +854,19 @@ function liquidDotStyle() {
     frame = requestAnimationFrame(now => {
       frame = 0;
       drawReveal(now);
-      if (trail.length && !pinned) wake();
+      if (trail.length) wake();
     });
   }
 
-  stage.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || pinned || stage.disabled) return;
+  function stagePoint(event) {
     const bounds = stage.getBoundingClientRect();
-    const next = {x:(event.clientX - bounds.left) * width / bounds.width,
-                  y:(event.clientY - bounds.top) * height / bounds.height};
+    return {x:(event.clientX - bounds.left) * width / bounds.width,
+            y:(event.clientY - bounds.top) * height / bounds.height};
+  }
+
+  stage.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || stage.disabled) return;
+    const next = stagePoint(event);
     if (pointer && !reducedMotion.matches) {
       const distance = Math.hypot(next.x - pointer.x, next.y - pointer.y);
       const steps = Math.ceil(distance / (radius * .3));
@@ -884,11 +885,10 @@ function liquidDotStyle() {
     pointer = null;
     wake();
   });
-  stage.addEventListener('click', () => {
-    pinned = !pinned;
-    stage.setAttribute('aria-pressed', String(pinned));
-    pointer = null;
-    trail = [];
+  stage.addEventListener('click', event => {
+    if (event.pointerType === 'mouse' && pointer) return;
+    const point = event.detail === 0 ? {x:width * .5, y:height * .8} : stagePoint(event);
+    trail = [{...point, time:performance.now()}];
     wake();
   });
   source.addEventListener('load', layout);
